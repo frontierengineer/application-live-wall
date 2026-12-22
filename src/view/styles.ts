@@ -47,7 +47,7 @@ h1 { grid-area: title; font-size: var(--frontier-font-size-heading-2); white-spa
 .tile[data-size="large"] { font-size: var(--frontier-font-size-heading-2); }
 .tile[data-size="medium"] { font-size: var(--frontier-font-size-heading-3); }
 .tile[data-size="small"] { font-size: var(--frontier-font-size-body); }
-.tile[data-size="least"] { font-size: var(--frontier-font-size-small); }
+.tile[data-size="least"] { font-size: var(--frontier-font-size-small); --pad: var(--frontier-space-1) var(--frontier-space-2); }
 .tile[data-writing] .words { visibility: hidden; }
 .tile textarea { position: absolute; inset: 0; block-size: 100%; min-block-size: 0; padding: var(--pad); resize: none; border: 0; background: transparent; color: inherit; font: inherit; font-weight: 600; line-height: 1.3; border-radius: inherit; user-select: text; -webkit-user-select: text; }
 

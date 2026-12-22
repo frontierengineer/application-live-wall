@@ -8,7 +8,7 @@
       {
         "id": "wall",
         "title": "Live Wall",
-        "description": "Tiles to drag, color and write on, the same on every screen at once",
+        "description": "Tiles to drag, color and write on, the same on every screen at once.",
         "icon": [
           { "d": "M4 4h7v9H4z", "kind": "outline" },
           { "d": "M14 4h6v5h-6z", "kind": "outline" },
@@ -23,7 +23,7 @@
       {
         "id": "live-wall",
         "title": "Live Wall",
-        "description": "The wall alone, filling the deck. Show it on two screens and move a tile.",
+        "description": "The wall alone, filling the deck, the same on every screen that shows it.",
         "layout": { "stack": ["wall"] }
       }
     ],
@@ -31,7 +31,7 @@
       {
         "id": "put-message",
         "title": "Put a message on the wall",
-        "description": "Puts a new tile with the given message on Live Wall, in free space, at once on every screen that shows the wall. The message is plain text of at most 140 characters.",
+        "description": "Puts a new tile with the given message, plain text of at most 140 characters, on Live Wall, in free space, at once on every screen that shows the wall.",
         "input": [
           { "type": "text", "key": "message", "label": "Message", "description": "At most 140 characters.", "required": true },
           {

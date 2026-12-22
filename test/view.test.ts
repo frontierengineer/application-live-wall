@@ -270,7 +270,7 @@ test('a wall with every tile taken down is an icon, a heading and Add a tile, wi
   if (shots) await page.screenshot({ path: join(shots, 'wall-empty.png') });
   await onLaptop.locator('.wall frontier-empty button').click();
   await onTablet.locator('.tile').first().waitFor();
-  assert.deepEqual([await onLaptop.evaluate(emptyOf), await onTablet.evaluate(emptyOf)], [null, null]);
+  for (const frame of [onLaptop, onTablet]) await frame.locator('.wall frontier-empty').waitFor({ state: 'detached' });
   await page.close();
 });
 

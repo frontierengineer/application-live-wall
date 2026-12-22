@@ -93,7 +93,7 @@ export class FakeInstallation {
     return {
       applicationId: 'github.com/frontierengineer/application-live-wall',
       store: this.store,
-      translate: (token: string) => words[token] ?? `no words for ${token}`,
+      translate: (token: string, values: Record<string, string | number> = {}) => (words[token] ?? `no words for ${token}`).replace(/\{([a-z]\w*)\}/g, (whole: string, name: string) => (name in values ? String(values[name]) : whole)),
       logger: { warn: async () => {} },
       surfaces: {
         // As Frontier answers: in the list no screen has its inputs, and asked for alone it has.

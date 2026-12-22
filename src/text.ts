@@ -1,10 +1,10 @@
 import type { Failure, ToastInput, Unavailable } from '../../application';
 
-interface Translator { translate(token: string, language?: string): string }
+interface Translator { translate(token: string, values?: Record<string, string | number>, language?: string): string }
 
-// The words for a token, with each {name} in them replaced by its value.
-export function text(context: Translator, token: string, values: Record<string, string | number> = {}): string {
-  return context.translate(token).replace(/\{(\w+)\}/g, (whole, name: string) => (name in values ? String(values[name]) : whole));
+// The words for a token, with each {name} in them replaced by its value, which Frontier does.
+export function text(context: Translator, token: string, values?: Record<string, string | number>): string {
+  return context.translate(token, values);
 }
 
 const asSentence = (said: string): string => {

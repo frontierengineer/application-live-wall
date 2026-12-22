@@ -12,7 +12,6 @@ export const colorsOf = (surfaceIds: readonly string[]): Map<string, Color> => n
 export interface Screens {
   // The names of the screens showing the wall, and a line that says what to do with it.
   list: HTMLElement;
-  hint: HTMLElement;
   by(surfaceId: string): Maker | null;
   showing(surfaceIds: readonly string[]): void;
   // Whether this screen can be touched, pointed at or typed on; a display on a wall can not, and only shows.
@@ -23,7 +22,6 @@ export function createScreens(context: PanelContext, changed: () => void): Scree
   const t = (token: string, values?: Record<string, string | number>): string => text(context, token, values);
   const me = context.currentSurface;
   const list = h('ul', { class: 'screens', 'aria-label': t('screens.label') });
-  const hint = h('p', { class: 'hint' });
   let surfaces = new Map<string, Surface>([[me.id, me]]);
   let colors = colorsOf([me.id]);
   let here: readonly string[] = [me.id];
@@ -47,8 +45,6 @@ export function createScreens(context: PanelContext, changed: () => void): Scree
       item.firstElementChild!.textContent = name;
       for (const [attribute, value] of Object.entries(says(title, t(id === me.id ? 'info.this_screen' : 'info.screen')))) item.setAttribute(attribute, String(value));
     }
-    const said = others.length === 0 ? t('hint.alone') : others.length === 1 ? t('hint.one') : t('hint.many', { count: others.length });
-    if (hint.textContent !== said) hint.textContent = said;
   };
 
   const readSurfaces = async (): Promise<void> => {
@@ -67,7 +63,6 @@ export function createScreens(context: PanelContext, changed: () => void): Scree
 
   return {
     list,
-    hint,
     by(surfaceId) {
       const surface = surfaces.get(surfaceId);
       return surface ? { title: titleOf(surface), color: colors.get(surfaceId)!, mine: surfaceId === me.id } : null;

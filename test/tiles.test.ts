@@ -47,6 +47,8 @@ test('the first tiles are hung once, and one that was taken down stays down', as
   const held = installation();
   assert.ok((await hangFirstTiles(wallOf(held))).ok);
   assert.equal((await tilesOf(held)).size, 5);
+  const said = [...(await tilesOf(held)).values()].map((tile) => tile.text).sort();
+  assert.deepEqual(said, ['A device joins with a code. No account needed.', 'A pressed tile takes a color.', 'A tile dragged here moves on every screen.', 'A tile pressed twice takes words.', 'An agent can hang a tile here.'], 'each says what is, with no order and nobody speaking');
   await wallOf(held).store.delete('tiles/first-1');
   assert.ok((await hangFirstTiles(wallOf(held))).ok);
   assert.equal((await tilesOf(held)).size, 4);
@@ -59,7 +61,7 @@ test('a new tile goes to the free place, and the wall takes no more than it hold
   for (let count = 0; count < MOST_TILES; count += 1) await hung(held, 'Hello');
   const places = new Set([...(await tilesOf(held)).values()].map(({ x, y }) => `${x} ${y}`));
   assert.equal(places.size, MOST_TILES, 'no tile hangs exactly on another');
-  assert.deepEqual(await addTile(wallOf(held), 'One more', null, laptop), { ok: false, message: 'The wall is full. Take a tile down first.', retriable: false });
+  assert.deepEqual(await addTile(wallOf(held), 'One more', null, laptop), { ok: false, message: 'The wall is full.', retriable: false });
 });
 
 test('an agent puts a message on the wall, said to be an agent\'s, and a person elsewhere is told theirs is there', async () => {
@@ -75,7 +77,7 @@ test('an agent puts a message on the wall, said to be an agent\'s, and a person 
 
 test('a message that says nothing, or too much, is refused by its field', async () => {
   const held = installation();
-  assert.deepEqual(await putMessage(held.action('laptop'), { message: ' ' }), { ok: false, message: 'Say what to put on the wall.', retriable: false, field: 'message' });
+  assert.deepEqual(await putMessage(held.action('laptop'), { message: ' ' }), { ok: false, message: 'No message is given.', retriable: false, field: 'message' });
   const long = await putMessage(held.action('laptop'), { message: 'x'.repeat(141) });
   assert.ok(long && !long.ok && !long.unavailable && long.field === 'message');
   assert.deepEqual(held.writes, []);

@@ -3,7 +3,7 @@ import { followTiles } from '../follow.ts';
 import { notKept, text } from '../text.ts';
 import { addTile, LONGEST_TEXT, TILES, type Change, type Maker, type Tile } from '../tiles.ts';
 import { createBar, swatch } from './bar.ts';
-import { h, says } from './dom.ts';
+import { h, icon, says } from './dom.ts';
 import type { Screens } from './screens.ts';
 import { advance, arrive, motionReduced, resting, type Spring } from './motion.ts';
 import { EDGE } from './styles.ts';
@@ -39,6 +39,9 @@ const onWall = (value: number): number => Math.min(1, Math.max(0, value));
 const inShort = (words: string): string => (words.length > 36 ? `${words.slice(0, 35).trimEnd()}…` : words);
 
 // The wall itself: the tiles where the store has them, moved by this screen's hand and keys and by everyone else's.
+// The panel's icon, as contributions.json draws it, all in outline.
+const WALL_ICON = 'M4 4h7v9H4zM14 4h6v5h-6zM14 12h6v8h-6zM4 16h7v4H4z';
+
 export function createBoard(context: PanelContext, screens: Screens) {
   const t = (token: string, values?: Record<string, string | number>): string => text(context, token, values);
   const maker: Maker = { by: context.currentSurface.id, agent: false };
@@ -47,6 +50,30 @@ export function createBoard(context: PanelContext, screens: Screens) {
   const wall = h('section', { class: 'wall', 'aria-label': t('wall.label') });
   let chosen: Placed | null = null;
   let opened = false;
+
+  // Hangs a new tile in free space, ready to be written on.
+  const add = async (): Promise<void> => {
+    const added = await addTile(context, '', null, maker);
+    if (!added.ok) {
+      await context.toasts.show({ text: added.message, tone: 'danger' });
+      return;
+    }
+    const { id, tile } = added.value;
+    if (!placed.has(id)) hear(id, tile);
+    const each = placed.get(id)!;
+    each.element.focus({ preventScroll: true });
+    write(each, true);
+  };
+  // What a wall with every tile taken down shows in their place.
+  const empty = h('frontier-empty', {},
+    icon(WALL_ICON),
+    h('h2', {}, t('wall.empty')),
+    h('button', { class: 'add-first', 'data-variant': 'primary', ...says(t('add'), t('info.add')), click: () => { void add(); } }, icon('M5 12h14M12 5v14'), h('span', {}, t('add'))),
+  );
+  const drawEmpty = (): void => {
+    if (opened && placed.size === 0) wall.append(empty);
+    else empty.remove();
+  };
 
   const tiles = followTiles(context.store, hear);
   const writer = createWriter(context.store, maker, (answer) => { void context.toasts.show(notKept(context, answer)); }, (id) => { void tiles.read(id); });
@@ -90,6 +117,7 @@ export function createBoard(context: PanelContext, screens: Screens) {
     element.addEventListener('keydown', (event) => key(each, event));
     element.addEventListener('focus', () => choose(each));
     placed.set(id, each);
+    drawEmpty();
     wall.append(element);
     draw(each);
     return each;
@@ -97,6 +125,7 @@ export function createBoard(context: PanelContext, screens: Screens) {
 
   function remove(each: Placed): void {
     placed.delete(each.id);
+    drawEmpty();
     if (chosen === each) choose(null);
     each.element.inert = true;
     each.element.dataset.gone = '';
@@ -298,19 +327,8 @@ export function createBoard(context: PanelContext, screens: Screens) {
     readAll: async (): Promise<void> => {
       await tiles.readAll();
       opened = true;
+      drawEmpty();
     },
-    // Hangs a new tile in free space, ready to be written on.
-    async add(): Promise<void> {
-      const added = await addTile(context, '', null, maker);
-      if (!added.ok) {
-        await context.toasts.show({ text: added.message, tone: 'danger' });
-        return;
-      }
-      const { id, tile } = added.value;
-      if (!placed.has(id)) hear(id, tile);
-      const each = placed.get(id)!;
-      each.element.focus({ preventScroll: true });
-      write(each, true);
-    },
+    add,
   };
 }

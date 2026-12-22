@@ -12,18 +12,17 @@ main { block-size: 100%; box-sizing: border-box; display: grid; gap: var(--front
 main > * { margin: 0 !important; min-inline-size: 0; }
 
 header { grid-area: top; }
-main > header { display: grid; grid-template: "title add" auto "screens screens" auto "hint hint" auto / minmax(0, 1fr) auto; align-items: center; gap: var(--frontier-space-2) var(--frontier-space-4); }
+main > header { display: grid; grid-template: "title add" auto "screens screens" auto / minmax(0, 1fr) auto; align-items: center; gap: var(--frontier-space-2) var(--frontier-space-4); }
 main > header > * { margin: 0; }
 h1 { grid-area: title; font-size: var(--frontier-font-size-heading-2); white-space: nowrap; }
 .add { grid-area: add; justify-self: end; }
-.hint { grid-area: hint; color: var(--frontier-color-text-muted); max-inline-size: 80ch; }
 .news { grid-area: news; display: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: end; color: var(--frontier-color-text-muted); }
 .screens { grid-area: screens; display: flex; flex-wrap: wrap; gap: var(--frontier-space-1) var(--frontier-space-2); list-style: none; padding: 0; }
 .screens li { display: flex; align-items: center; gap: var(--frontier-space-2); margin: 0; padding: var(--frontier-space-1) var(--frontier-space-3) var(--frontier-space-1) var(--frontier-space-2); border-radius: var(--frontier-radius-pill); background: color-mix(in oklab, var(--by) 16%, transparent); font-size: var(--frontier-font-size-small); animation: arrives calc(var(--frontier-duration-page) * 2) var(--frontier-easing); }
 .screens li::before { content: ""; inline-size: 9px; block-size: 9px; border-radius: 50%; background: var(--by); }
 .screens .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-inline-size: 22ch; }
 
-.wall { grid-area: wall; position: relative; container-type: size; overflow: hidden; isolation: isolate; border-radius: var(--frontier-radius-large); --edge: ${EDGE}px; --wide: clamp(8.5rem, 26cqi, 18rem); --high: clamp(4.5rem, min(26cqi, 25cqb), 11.5rem); --pad: var(--frontier-space-2) clamp(var(--frontier-space-2), 2.2cqi, var(--frontier-space-5));
+.wall { grid-area: wall; position: relative; container-type: size; overflow: hidden; isolation: isolate; border-radius: var(--frontier-radius-large); --edge: ${EDGE}px; --wide: clamp(8.5rem, 26cqi, 18rem); --high: clamp(4.75rem, min(26cqi, 25cqb), 11.5rem); --pad: var(--frontier-space-2) clamp(var(--frontier-space-2), 2.2cqi, var(--frontier-space-5));
   background:
     radial-gradient(circle at center, var(--frontier-color-divider) 1px, transparent 1.5px) 0 0 / 22px 22px,
     radial-gradient(60% 70% at 12% 0%, color-mix(in oklab, var(--frontier-color-swatch-violet) 13%, transparent), transparent),
@@ -81,17 +80,18 @@ h1 { grid-area: title; font-size: var(--frontier-font-size-heading-2); white-spa
   .workers li { flex: none; }
 }
 @media (min-width: 560px) {
-  main > header { grid-template: "title screens add" auto "hint hint news" auto / auto minmax(0, 1fr) auto; }
+  main > header { grid-template: "title screens add" auto "news news news" auto / auto minmax(0, 1fr) auto; }
   .news { display: block; max-inline-size: 40vw; }
 }
 /* With little height the tiles come first, and each worker says its two figures in a line. */
 @media (max-width: 759px) and (max-height: 560px) {
   main { gap: var(--frontier-space-2); padding: var(--frontier-space-3); }
-  .hint, .workers h2, .workers [data-part="plot"] { display: none; }
+  .workers h2, .workers [data-part="plot"] { display: none; }
   .workers frontier-card { padding: var(--frontier-space-2) var(--frontier-space-3); }
   .workers h3 { font-size: var(--frontier-font-size-body); }
 }
-main[data-acts="false"] .add { display: none; }
+main[data-acts="false"] :is(.add, .add-first) { display: none; }
+.wall frontier-empty { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; }
 main[data-acts="false"] .tile { pointer-events: none; }
 
 @keyframes arrives { from { opacity: 0; scale: .7; } }

@@ -95,7 +95,7 @@ const place = (frame: Frame, words: string) => frame.evaluate<{ x: number; y: nu
   return { x: Number(each.style.getPropertyValue('--x')), y: Number(each.style.getPropertyValue('--y')), glows: each.hasAttribute('data-glows'), flag: each.querySelector('.flag').textContent };
 })()`);
 const placed = (words: string, within: string): string => `[...document.querySelectorAll('iframe')].every((frame) => [...frame.contentDocument.querySelectorAll('.tile')].some((tile) => { const [x, y] = ['--x', '--y'].map((name) => Number(tile.style.getPropertyValue(name))); return tile.querySelector('.words').textContent === ${JSON.stringify(words)} && ${within}; }))`;
-const DRAG_ME = 'Drag me. I move on every screen.';
+const DRAG_ME = 'A tile dragged here moves on every screen.';
 
 async function drag(page: Page, held: Locator, right: number, down: number, let_go = true): Promise<void> {
   const box = (await held.boundingBox())!;
@@ -118,7 +118,7 @@ for (const mode of ['dark', 'light'] as const) {
     assert.ok(during.glows);
     assert.equal(during.flag, 'Work laptop');
     assert.equal((await place(onLaptop, DRAG_ME)).flag, '', 'the screen at hand is not told who it is');
-    assert.equal(await onTablet.evaluate('document.querySelector(".news").textContent'), `Work laptop moved \u201c${DRAG_ME}\u201d`);
+    assert.equal(await onTablet.evaluate('document.querySelector(".news").textContent'), 'Work laptop moved \u201cA tile dragged here moves on every\u2026\u201d', 'long words are cut short in the news');
     if (shots) await page.screenshot({ path: join(shots, `wall-${mode}-dragging.png`) });
     await page.mouse.up();
     const there = await place(onLaptop, DRAG_ME);
@@ -134,6 +134,8 @@ for (const mode of ['dark', 'light'] as const) {
       await frame.locator('.tile').first().click();
       await frame.locator('.bar').waitFor();
       assert.deepEqual(await frame.evaluate<string[]>(undescribed), []);
+      assert.deepEqual(await frame.evaluate<string[]>(`[...document.querySelectorAll('[data-info]')].map((each) => each.getAttribute('data-info') ?? '').filter((info) => /[.!?]\\s+\\S/.test(info))`), [], 'each in one sentence');
+      assert.equal(await frame.locator('.hint').count(), 0, 'and no paragraph explains the wall');
     }
     if (shots) await page.screenshot({ path: join(shots, `wall-${mode}-chosen.png`) });
     await page.close();
@@ -221,7 +223,6 @@ test('a screen that is hidden is no longer said to show the wall, and is again o
   const shown = (count: number): string => `document.querySelector('iframe').contentDocument.querySelectorAll('.screens li').length === ${count}`;
   await page.evaluate(`document.querySelectorAll('iframe')[1].style.display = 'none'`);
   await page.waitForFunction(shown(1));
-  assert.match(await page.evaluate(`document.querySelector('iframe').contentDocument.querySelector('.hint').textContent`), /^Only this screen shows the wall\./);
   await page.evaluate(`document.querySelectorAll('iframe')[1].style.display = ''`);
   await page.waitForFunction(shown(2));
   await page.close();
@@ -256,10 +257,30 @@ test('with motion reduced a tile is at once where it goes', async () => {
   await page.close();
 });
 
+test('a wall with every tile taken down is an icon, a heading and Add a tile, with no line, and a tile hung takes their place', async () => {
+  const { page, onLaptop, onTablet } = await twoScreens();
+  await onLaptop.locator('.tile').first().waitFor();
+  await page.evaluate(`for (const key of [...held.kept.keys()].filter((each) => each.startsWith('tiles/'))) { held.kept.delete(key); held.changed(key, 'deleted'); }`);
+  const emptyOf = `(() => { const empty = document.querySelector('.wall frontier-empty'); return empty === null ? null : [empty.querySelectorAll('svg').length, [...empty.querySelectorAll('h2')].map((each) => each.textContent), [...empty.querySelectorAll('p')].map((each) => each.textContent), [...empty.querySelectorAll('button')].map((each) => each.textContent)]; })()`;
+  for (const frame of [onLaptop, onTablet]) {
+    await frame.locator('.wall frontier-empty').waitFor();
+    assert.deepEqual(await frame.evaluate(emptyOf), [2, ['No tiles'], [], ['Add a tile']]);
+    assert.deepEqual(await frame.evaluate<string[]>(undescribed), []);
+  }
+  if (shots) await page.screenshot({ path: join(shots, 'wall-empty.png') });
+  await onLaptop.locator('.wall frontier-empty button').click();
+  await onTablet.locator('.tile').first().waitFor();
+  assert.deepEqual([await onLaptop.evaluate(emptyOf), await onTablet.evaluate(emptyOf)], [null, null]);
+  await page.close();
+});
+
 test('a display with no input shows the wall and offers nothing to press', async () => {
   const { page, onTablet } = await twoScreens({ arrange: `held.surfaces[1].inputs = [];`, tablet: 900 });
   await page.waitForFunction(`document.querySelectorAll('iframe')[1].contentDocument.querySelector('main').dataset.acts === 'false'`);
   assert.equal(await onTablet.evaluate('document.querySelector(".add").checkVisibility()'), false);
+  await page.evaluate(`for (const key of [...held.kept.keys()].filter((each) => each.startsWith('tiles/'))) { held.kept.delete(key); held.changed(key, 'deleted'); }`);
+  await onTablet.locator('.wall frontier-empty').waitFor();
+  assert.equal(await onTablet.evaluate('document.querySelector(".wall frontier-empty button").checkVisibility()'), false, 'nor on an emptied wall');
   await page.close();
 });
 

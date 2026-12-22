@@ -16,7 +16,6 @@ export async function mountWall(context: PanelContext): Promise<void> {
       h('h1', {}, t('title')),
       screens.list,
       h('button', { class: 'add', 'data-variant': 'primary', ...says(t('add'), t('info.add')), click: () => { void board.add(); } }, icon('M5 12h14M12 5v14'), h('span', {}, t('add'))),
-      screens.hint,
       board.news),
     board.element,
     workers.element);

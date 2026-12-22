@@ -1,16 +1,14 @@
 import type { Store, SurfaceContext } from '../../application';
 import type { News } from './gathering.ts';
 import { TILES, type Tile } from './tiles.ts';
+import { watchStore } from './watching.ts';
 
 // The two ways a screen hears of the wall: the tiles from the store, and from the host who else shows them.
 
-const READ_AGAIN_MS = 20_000;
 const LOOKED_AT_EVERY_MS = 1_000;
-const FIRST_WORD_MS = 2_500;
-const QUIET_MS = 5_000;
 
 // Hands over each tile as it is read, and null once it is gone. The store says which tile changed, not what changed
-// while a connection was down, so every tile is also read again now and then.
+// while a connection was down, so every tile is read again once the watch is opened again after one.
 export function followTiles(store: Store, heard: (id: string, tile: Tile | null) => void) {
   const known = new Set<string>();
   const reading = new Map<string, { again: boolean }>();
@@ -39,44 +37,51 @@ export function followTiles(store: Store, heard: (id: string, tile: Tile | null)
     await Promise.all([...new Set([...known, ...keys.value.map((key) => key.slice(TILES.length))])].map(read));
   };
 
-  store.watch(TILES, (change) => { void read(change.key.slice(TILES.length)); });
-  setInterval(() => { void readAll(); }, READ_AGAIN_MS);
+  watchStore(store, TILES, (change) => { void read(change.key.slice(TILES.length)); }, () => { void readAll(); });
   return { read, readAll };
 }
 
-// Tells the host that this screen shows the wall, for as long as it does, and hands over what the host says. The host
-// speaks at once and then every two seconds. After a longer quiet the connection was lost, so it is asked again and
-// `lost` is called; while the host is starting, as just after a reload, it is asked again until it answers.
+// Tells the host that this screen shows the wall, for as long as it does, and hands over what the host says. A
+// subscription that says it is lost as a connection dropped is asked for again and `lost` is called; while the host
+// is starting, as just after a reload, it is asked again about once a second until it answers. One refused, or
+// ended for good, is not asked for again until the screen shows the wall anew, and the log says why.
 export function followGathering(context: SurfaceContext, heard: (news: News) => void, lost: () => void): void {
   let leave: (() => void) | null = null;
   let asking = false;
-  let heardAt = 0;
-  let spoke = false;
+  let refused = false;
   let onScreen = false;
 
   const shown = (): boolean => onScreen && document.visibilityState === 'visible';
+  const refuse = (message: string): void => {
+    refused = true;
+    void context.logger.warn(`Who shows the wall is no longer followed: ${message}`);
+  };
   const ask = async (): Promise<void> => {
     asking = true;
-    spoke = false;
-    heardAt = Date.now();
-    const following = await context.methods.subscribe<News>(context.applicationId, 'follow-wall', { surfaceId: context.currentSurface.id }, (news) => {
-      heardAt = Date.now();
-      spoke = true;
-      heard(news);
-    });
+    const following = await context.methods.subscribe<News>(context.applicationId, 'follow-wall', { surfaceId: context.currentSurface.id }, heard);
     asking = false;
-    leave = following.ok ? () => following.value.unsubscribe() : null;
+    if (!following.ok) {
+      if (!('unavailable' in following) && !following.retriable) refuse(following.message);
+      return;
+    }
+    const left = (): void => following.value.unsubscribe();
+    leave = left;
+    following.value.onLost?.((failure) => {
+      if (leave !== left) return;
+      leave = null;
+      if (!failure.retriable) return refuse(failure.message);
+      lost();
+      look();
+    });
     if (!shown()) look();
   };
   const look = (): void => {
     if (asking) return;
-    const quiet = Date.now() - heardAt > (spoke ? QUIET_MS : FIRST_WORD_MS);
-    if (leave !== null && (quiet || !shown())) {
-      leave();
+    if (!shown()) {
+      refused = false;
+      leave?.();
       leave = null;
-      if (quiet && shown()) lost();
-    }
-    if (leave === null && shown()) void ask();
+    } else if (leave === null && !refused) void ask();
   };
 
   // A panel behind another tab, or in a deck not shown, is still mounted and shows the wall to nobody.

@@ -26,7 +26,7 @@ interface Page {
   addScriptTag(options: { content: string }): Promise<unknown>;
   evaluate<T>(code: string): Promise<T>;
   evaluate<T, A>(code: (argument: A) => T, argument: A): Promise<T>;
-  waitForFunction(code: string): Promise<unknown>;
+  waitForFunction(code: string, argument?: undefined, options?: { timeout: number }): Promise<unknown>;
   frames(): Frame[];
   on(event: 'pageerror', handler: (error: Error) => void): void;
   screenshot(options: { path: string }): Promise<unknown>;
@@ -239,6 +239,17 @@ test('while the host is starting it is asked again about once a second, until it
   assert.ok(asked >= 3 && asked <= 9, `two screens asked ${asked} times in two and a half seconds`);
   await page.evaluate('held.starting = false; held.asked = 0');
   await page.waitForFunction('held.asked === 2');
+  await page.close();
+});
+
+test('a screen told that its subscription to the host is lost asks again at once and reads the tiles again', async () => {
+  const { page } = await twoScreens();
+  const tiles = (count: number): string => `[...document.querySelectorAll('iframe')].every((frame) => frame.contentDocument.querySelectorAll('.tile').length === ${count})`;
+  const before = await page.evaluate<number>(`document.querySelector('iframe').contentDocument.querySelectorAll('.tile').length`);
+  await page.evaluate(`held.kept.delete([...held.kept.keys()].find((key) => key.startsWith('tiles/'))); held.asked = 0; held.lose()`);
+  await page.waitForFunction('held.asked === 2', undefined, { timeout: 900 });
+  await page.waitForFunction(tiles(before - 1), undefined, { timeout: 900 });
+  await page.waitForFunction(`[...document.querySelectorAll('iframe')].every((frame) => frame.contentDocument.querySelectorAll('.screens li').length === 2)`);
   await page.close();
 });
 

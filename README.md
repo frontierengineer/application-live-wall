@@ -43,8 +43,9 @@ It is small enough to read in one sitting.
   what is there now. Two people who move and color one tile at once both get
   what they did.
 - **Every screen watches the store.** A watch does not repeat what a dropped
-  connection missed, so `src/follow.ts` also reads the tiles again every twenty
-  seconds and whenever the connection comes back.
+  connection missed, and its `onLost` says when one dropped, so
+  `src/watching.ts` opens the watch again and `src/follow.ts` reads the tiles
+  again then.
 - **Dragging writes at most five times a second**, and once more on release.
   `src/view/motion.ts` draws the movement in between, as a spring that never
   swings past its place. Where reduced motion is asked for, tiles go straight to

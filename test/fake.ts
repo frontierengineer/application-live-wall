@@ -28,6 +28,7 @@ export class FakeInstallation {
   sure = true;
   latency = 0;
   private revision = 0;
+  private followers = new Set<() => void>();
   private watchers = new Set<{ prefix: string; handler: (change: StoreChange) => void }>();
 
   surface(id: string, title: string, inputs: PanelInput[] = ['pointer', 'keyboard']): this {
@@ -129,7 +130,16 @@ export class FakeInstallation {
     } } as unknown as SubscriptionContext<Record<string, unknown>>;
     const answered = await host.methods['follow-wall'].subscribe(context, input);
     if (answered) return answered;
-    return ok({ unsubscribe: () => { if (ended) return; ended = true; for (const end of ends) end(); } });
+    let lost: (failure: { ok: false; message: string; retriable: boolean }) => void = () => {};
+    const leave = (): void => { if (ended) return; ended = true; this.followers.delete(lose); for (const end of ends) end(); };
+    const lose = (): void => { leave(); lost({ ok: false, message: 'The connection dropped.', retriable: true }); };
+    this.followers.add(lose);
+    return ok({ unsubscribe: leave, onLost: (handler: typeof lost) => { lost = handler; } });
+  }
+
+  // Every subscription to the host is lost at once, as when the Host starts again, and each subscriber is told so.
+  lose(): void {
+    for (const lose of [...this.followers]) lose();
   }
 
   panel(surfaceId: string): PanelContext {
